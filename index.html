@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Formulaire de saisie du nom et du prénom.">
+  <title>Formulaire de test</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #172033;
+      background: #f5f7fb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    main {
+      width: min(100%, 420px);
+      padding: 32px;
+      background: #fff;
+      border: 1px solid #e5e9f1;
+      border-radius: 16px;
+      box-shadow: 0 12px 36px rgba(20, 35, 60, .08);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.6rem;
+      line-height: 1.2;
+    }
+
+    .intro {
+      margin: 0 0 24px;
+      color: #58647a;
+      line-height: 1.5;
+    }
+
+    .field { margin-bottom: 18px; }
+
+    label {
+      display: block;
+      margin-bottom: 7px;
+      font-size: .95rem;
+      font-weight: 650;
+    }
+
+    input[type="text"] {
+      display: block;
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 12px;
+      border: 1px solid #cbd3df;
+      border-radius: 9px;
+      background: #fff;
+      color: inherit;
+      font: inherit;
+    }
+
+    input[type="text"]:focus {
+      outline: 3px solid rgba(42, 105, 220, .16);
+      border-color: #2a69dc;
+    }
+
+    button {
+      width: 100%;
+      min-height: 48px;
+      margin-top: 4px;
+      border: 0;
+      border-radius: 9px;
+      background: #205fd0;
+      color: white;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover { background: #174eae; }
+    button:disabled { opacity: .65; cursor: wait; }
+
+    #status {
+      min-height: 1.5em;
+      margin: 16px 0 0;
+      font-size: .92rem;
+      line-height: 1.45;
+    }
+
+    .privacy-note {
+      margin: 20px 0 0;
+      color: #68748a;
+      font-size: .78rem;
+      line-height: 1.45;
+    }
+
+    /* Champ anti-robot invisible pour les visiteurs. */
+    .honeypot {
+      position: absolute;
+      left: -10000px;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+
+    @media (max-width: 480px) {
+      main { padding: 25px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Formulaire de test</h1>
+    <p class="intro">Merci de renseigner votre nom et votre prénom.</p>
+
+    <!-- Remplacez l'URL ci-dessous par l'URL de votre application Web Apps Script (finissant par /exec). -->
+    <form
+      id="name-form"
+      action="https://script.google.com/macros/s/AKfycbxkh1C4DpEKZnCoufHavZKvWm6CDNxgYcJpndv_QrdN0tE5P3iQBAw1ADjDGwr33DD1/exec"
+      method="post"
+      target="sheets-response-frame"
+      accept-charset="UTF-8"
+    >
+      <div class="field">
+        <label for="nom">Nom</label>
+        <input
+          id="nom"
+          name="nom"
+          type="text"
+          maxlength="80"
+          autocomplete="family-name"
+          required
+        >
+      </div>
+
+      <div class="field">
+        <label for="prenom">Prénom</label>
+        <input
+          id="prenom"
+          name="prenom"
+          type="text"
+          maxlength="80"
+          autocomplete="given-name"
+          required
+        >
+      </div>
+
+      <!-- Piège anti-robot : ce champ n'est pas visible et doit rester vide. -->
+      <div class="honeypot" aria-hidden="true">
+        <label for="website">Ne pas remplir ce champ</label>
+        <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+      </div>
+
+      <button id="submit-button" type="submit">Envoyer</button>
+      <p id="status" role="status" aria-live="polite"></p>
+
+      <p class="privacy-note">
+        Les informations saisies seront utilisées pour [indiquez ici la finalité du formulaire].
+        Remplacez ce texte par votre information de confidentialité avant toute mise en ligne publique.
+      </p>
+    </form>
+
+    <!-- La réponse Google est chargée ici pour éviter de quitter la page GitHub Pages. -->
+    <iframe
+      name="sheets-response-frame"
+      id="sheets-response-frame"
+      title="Réponse du formulaire"
+      style="position:absolute;left:-10000px;width:1px;height:1px;border:0"
+    ></iframe>
+  </main>
+
+  <script>
+    (() => {
+      const form = document.getElementById('name-form');
+      const button = document.getElementById('submit-button');
+      const status = document.getElementById('status');
+      const responseFrame = document.getElementById('sheets-response-frame');
+      let awaitingResponse = false;
+      let timeoutId = null;
+
+      form.addEventListener('submit', (event) => {
+        const endpoint = form.getAttribute('action');
+        if (!endpoint || endpoint.includes('REMPLACER_PAR_ID_DE_DEPLOIEMENT')) {
+          event.preventDefault();
+          status.textContent = "Configuration manquante : ajoutez l'URL de votre application Web Apps Script dans l'attribut action du formulaire.";
+          status.style.color = '#a33b2f';
+          return;
+        }
+
+        if (!form.reportValidity()) {
+          event.preventDefault();
+          return;
+        }
+
+        awaitingResponse = true;
+        button.disabled = true;
+        button.textContent = 'Envoi en cours…';
+        status.textContent = 'Transmission des informations…';
+        status.style.color = '#58647a';
+
+        window.clearTimeout(timeoutId);
+        timeoutId = window.setTimeout(() => {
+          if (!awaitingResponse) return;
+          awaitingResponse = false;
+          button.disabled = false;
+          button.textContent = 'Envoyer';
+          status.textContent = "Aucune réponse n'a été détectée. Vérifiez votre connexion et la configuration Apps Script, puis contrôlez la feuille avant de réessayer.";
+          status.style.color = '#a15c00';
+        }, 20000);
+      });
+
+      responseFrame.addEventListener('load', () => {
+        if (!awaitingResponse) return;
+        awaitingResponse = false;
+        window.clearTimeout(timeoutId);
+        button.disabled = false;
+        button.textContent = 'Envoyer';
+        status.textContent = "Réponse reçue de Google Apps Script. Vérifiez dans Google Sheets qu'une nouvelle ligne a bien été ajoutée.";
+        status.style.color = '#246b3c';
+        form.reset();
+      });
+    })();
+  </script>
+</body>
+</html>
